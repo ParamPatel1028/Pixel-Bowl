@@ -58,3 +58,7 @@ npm start
 - Single player only.
 - Penalties cover the common fouls, not the whole rulebook.
 - Saves belong to one browser on one device; move them with Export and Import.
+
+## License
+
+[MIT](LICENSE)

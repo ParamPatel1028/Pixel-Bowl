@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "A retro pixel-art American football game with a full franchise mode",
   "type": "module",
+  "license": "MIT",
   "private": true,
   "scripts": {
     "build": "node tools/build.mjs",
