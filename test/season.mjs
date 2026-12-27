@@ -1,0 +1,28 @@
+// Drives whole franchise seasons through the real menus, then reloads the page and checks the save. usage: season.mjs <years> <len 9|17> <playEvery>
+import { open } from './shot.mjs'; import { readFileSync } from 'node:fs';
+const [, , years = 1, len = 9, every = 6, tag = 'S'] = process.argv; const g = await open(), p = g.p, t0 = Date.now(); const bot = readFileSync(new URL('./bot.js', import.meta.url), 'utf8'); await p.evaluate(bot);
+await p.evaluate(() => { __app.go('newgame'); __app.slot = undefined; }); await p.waitForTimeout(250); if (+len === 9) await g.click('^len'); await g.click('^START'); await p.waitForTimeout(200);
+await p.evaluate(({ every, years }) => {
+  const A = __app, ui = A.ui, T = __bot.tap, seen = {}, cnt = {}; let stuck = 0, last = '', games = 0, sub = 0, dn = 0; const bump = (k) => { cnt[k] = (cnt[k] || 0) + 1; }; const key = (k) => A.input.pressed.add(k);
+  const has = (re) => ui.items.some((i) => re.test(i.lab || '') || re.test(i.id));
+  window.__season = (ms) => { const end = performance.now() + ms; while (performance.now() < end) {
+    if (A.match) { const r = __bot.run({ good: 1, def: 1, coach: 1 }, 1000); if (r.stuck) return { fail: 'match stuck', r }; if (r.done) { __bot.reset(); bump('played'); } return { L: A.L && [A.L.year, A.L.week, A.L.phase] }; }
+    const L = A.L, s = A.scr; seen[s] = (seen[s] || 0) + 1; const k = [s, L.year, L.week, L.phase, L.inbox.length, L.faRound, L.dr && L.dr.cur, L.teams[L.me].roster.length, !!A.modal].join(); if (k === last) stuck++; else { stuck = 0; last = k; } if (stuck > 900) return { fail: 'stuck ' + k, items: ui.items.map((i) => i.lab || i.id).slice(0, 30) };
+    if (L.year - 2026 >= years && L.phase === 'season') return { done: 1, seen, cnt, L: [L.year, L.me, L.career, L.hist.length], j: JSON.stringify(L).length };
+    const n = stuck; A.tick(1 / 60); if (n % 2 === 0) { A.tick(1 / 60); continue; }
+    if (A.modal) { if (A.modal.neg) { const N = A.modal.neg; if (N.tries && has(/^offer/) && n < 60) { T(/^offer/); bump('offer'); } else T(/WALK/), A.modal.gave = 1; } else if (A.modal.gave || n > 80 || !has(/RE-SIGN|NEGOTIATE|EXTEND/)) T(/CLOSE/); else T(/RE-SIGN|NEGOTIATE|EXTEND/); continue; }
+    if (s === 'hub') { sub++; if (L.fired) { T(/OVR|^/); bump('fired'); continue; } if (L.inbox.length) { T(/^hinbox/); continue; } if (L.phase === 'season' && sub % 9 === 0) { T(new RegExp('^h(' + ['roster', 'train', 'trade', 'stand', 'stats', 'sched', 'office', 'fa', 'book', 'settings', 'draft'][sub / 9 % 11 | 0] + ')')); continue; } if (has(/PLAY GAME/)) { games++; T(games % every === 0 ? /PLAY GAME/ : /^SIM/); } else T(/SIMULATE ROUND|SEASON REVIEW|RE-SIGN PLAYERS|ENTER THE DRAFT|FREE AGENCY|START THE SEASON/); }
+    else if (s === 'post') T(/CONTINUE/); else if (s === 'inbox') { if (L.inbox.length) { T(/^ev|ACCEPT|DECLINE|^OK/); bump('inbox'); } else T(/^back/); }
+    else if (s === 'review') T(/BEGIN/); else if (s === 'changes') T(/CONTRACT/); else if (s === 'recap') T(/ON TO/);
+    else if (s === 'resign') { if (n < 200 && dn < 10 && has(/^p\d/)) { T(/^p\d/); dn++; } else { dn = 0; T(/DONE/); } }
+    else if (s === 'draft') { if (L.phase !== 'draft') { T(/^sc|^back/); continue; } if (has(/^dr\d/)) { if (n % 8 === 1 && has(/^sc\d/) && L.scoutPts > 2) { T(/^sc\d/); bump('scout'); } else if (n > 6) { T(/^dr\d/); bump('pick'); } } else if (has(/SKIP/)) T(/SKIP/); }
+    else if (s === 'fa') { if (L.phase === 'fa' && dn < 6 && has(/^p\d/)) { T(/^p\d/); dn++; } else { dn = 0; T(L.phase === 'fa' ? /^adv/ : /^back/); } }
+    else if (s === 'camp') T(has(/KICK OFF/) ? /KICK OFF/ : /AUTO-FIX/);
+    else if (s === 'trade') { if (n > 40) T(/^back/); else if (has(/PROPOSE/) && n > 12) { T(/PROPOSE/); bump('propose'); } else T(/^ta|^tb/); } else if (s === 'office') { if (n > 14) T(/^back/); else { T(/^up|^tab|^hire|^rl/); bump('office'); } } else if (s === 'train') { if (n > 12) T(/^back/); else T(/^tr|^fo|^int/); } else if (s === 'roster') { if (n > 9) T(/^back/); else T(/^tab|^hd|AUTO/); } else if (s === 'team') T(/^back/);
+    else if (n > 12) T(/^back/); else T(/^tab|^st\d|^b\w|^l\d/); }
+    return { L: [L_().year, L_().week, L_().phase, A.scr] }; }; const L_ = () => A.L;
+}, { every: +every, years: +years });
+let r, c = 0; do { r = await p.evaluate(() => __season(1200)); if (process.env.V && c++ % 5 === 0) console.log(JSON.stringify(r)); } while (!r.done && !r.fail && Date.now() - t0 < 95000 && !g.err.length);
+console.log(tag, JSON.stringify(r).slice(0, 900)); if (g.err.length) console.log(tag, 'ERR', g.err[0]); if (r.fail && process.env.OUT) await g.shot('fail' + tag);
+if (r.done) { await p.evaluate(() => { __app.save(); }); const a = await p.evaluate(() => JSON.stringify(__app.L, (k, v) => (k === 'en' || (k === 'injNew' && !v) ? undefined : v))); await p.reload(); await p.waitForTimeout(300); await g.click('CONTINUE'); await p.waitForTimeout(200); const b = await p.evaluate(() => JSON.stringify(__app.L, (k, v) => (k === 'en' || (k === 'injNew' && !v) ? undefined : v))); if (a !== b) { let i = 0; while (a[i] === b[i]) i++; console.log(tag, 'DIFF', a.length, b.length, a.slice(i - 80, i + 60), '<>', b.slice(i - 20, i + 60)); } console.log(tag, 'reload identical:', a === b, 'ids unique:', await p.evaluate(() => { const L = __app.L, s = new Set(); let n = 0; for (const q of [...L.teams.flatMap((t) => t.roster), ...L.fa]) { s.add(q.id); n++; } return s.size === n && [L.nid > Math.max(...s), n]; })); }
+console.log(tag, ((Date.now() - t0) / 1000).toFixed(0) + 's', 'errors', g.err.length); await g.b.close(); process.exit(r.done && !g.err.length ? 0 : 1);

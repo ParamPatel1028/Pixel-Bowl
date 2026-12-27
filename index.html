@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Fourth &amp; Pixel</title>
+<meta name="claude:search" content="Fourth &amp; Pixel is a playable retro pixel-art American football game in the browser. Call plays from an 81-play book, read the defense, throw, run, tackle and kick, or run a franchise with trades, a draft, free agency, a salary cap and playoffs. 8-bit look with chiptune sound, played with keyboard, mouse or touch.">
+<style>
+html,body{margin:0;height:100%;background:#0b0e1c;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated;touch-action:none;outline:none}
+#txt{display:none;position:fixed;left:50%;top:8px;width:200px;margin-left:-100px;opacity:.01;font-size:16px;text-transform:uppercase}
+</style>
+</head>
+<body>
+<canvas id="game" aria-label="Fourth and Pixel, a retro football game"></canvas>
+<input id="txt" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Text entry">
+<!--BUNDLE-->
+<script type="module" src="./src/main.js"></script>
+<!--/BUNDLE-->
+</body>
+</html>

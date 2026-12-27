@@ -1,0 +1,4 @@
+// Minimal static server for development: npm start, then open the printed address.
+import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { extname, join, normalize } from 'node:path';
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json' }, port = +process.env.PORT || 8080;
+createServer(async (q, s) => { const p = normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^([/\\]|\.\.)+/, '') || 'index.html'; try { const d = await readFile(join(process.cwd(), p)); s.writeHead(200, { 'content-type': T[extname(p)] || 'application/octet-stream', 'cache-control': 'no-store' }); s.end(d); } catch { s.writeHead(404); s.end('not found'); } }).listen(port, '127.0.0.1', () => console.log(`Play at http://localhost:${port}`));

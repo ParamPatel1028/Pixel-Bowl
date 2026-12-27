@@ -1,0 +1,7 @@
+// Trade centre through the real screen: a robbery is refused, a generous offer goes through.
+import { open } from './shot.mjs'; import assert from 'node:assert/strict';
+const g = await open(), p = g.p, go = async (s) => { await p.evaluate((s) => __app.go(s), s); await p.waitForTimeout(200); };
+const ids = (pre) => p.evaluate((pre) => __app.ui.items.map((i) => i.id).filter((i) => new RegExp(`^${pre}\\d+$`).test(i)), pre), mine = () => p.evaluate(() => __app.L.teams[__app.L.me].roster.map((q) => q.id).sort().join());
+await go('newgame'); await g.click('^START'); await p.waitForTimeout(200); await go('trade');
+let a = await ids('ta'), b = await ids('tb'), n0 = await mine(); await g.click(`^${a[a.length - 1]}$`); await g.click(`^${b[0]}$`); await p.waitForTimeout(150); if (process.env.OUT) await g.shot('trade_robbery'); await g.click('PROPOSE'); await p.waitForTimeout(200); assert.equal(await mine(), n0, 'robbery must be refused');
+await g.click('CLEAR'); await g.click(`^${a[0]}$`); await g.click(`^${b[b.length - 1]}$`); await p.waitForTimeout(150); if (process.env.OUT) await g.shot('trade_fair'); await g.click('PROPOSE'); await p.waitForTimeout(250); const now = (await mine()).split(','); assert.ok(now.includes(b[b.length - 1].slice(2)), 'generous offer accepted'); assert.ok(!now.includes(a[0].slice(2))); assert.equal(g.err.length, 0); await g.b.close(); console.log('trades ok');

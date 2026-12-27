@@ -1,0 +1,7 @@
+// npm test: runs every suite, a few at a time. Browser suites need Playwright + Chromium and are skipped if missing.
+import { spawn } from 'node:child_process'; import { existsSync } from 'node:fs'; import { playwright } from './pw.mjs';
+let browser = !!playwright; if (!existsSync('dist/fourth-and-pixel.html')) browser = false;
+const J = [['rules and controls', 'features.mjs'], ['cpu games A', 'games.mjs', 4, 11], ['cpu games B', 'games.mjs', 4, 12], ['franchise 5 years', 'franchise.mjs', 1, 5, 17], ...(browser ? [['ui season (9 games)', 'season.mjs', 2, 9, 8, 'A'], ['ui season (17 games)', 'season.mjs', 1, 17, 9, 'B'], ['audio', 'audio.mjs'], ['saves', 'saves.mjs'], ['trades', 'trades.mjs']] : [])]; let bad = 0;
+if (!browser) console.log('Browser suites skipped: run "npm run build" and install Playwright to include them.');
+const run = ([n, f, ...a]) => new Promise((r) => { const t = Date.now(), c = spawn(process.execPath, ['test/' + f, ...a.map(String)], { stdio: ['ignore', 'pipe', 'pipe'] }); let o = ''; c.stdout.on('data', (d) => { o += d; }); c.stderr.on('data', (d) => { o += d; }); c.on('close', (k) => { console.log(`${k ? 'FAIL' : 'PASS'}  ${n}  ${((Date.now() - t) / 1000).toFixed(0)}s`); if (k) { bad++; console.log(o.slice(-1500)); } r(); }); });
+const w = async () => { while (J.length) await run(J.shift()); }; await Promise.all([w(), w(), w()]); process.exit(bad ? 1 : 0);

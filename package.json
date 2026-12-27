@@ -1,0 +1,13 @@
+{
+  "name": "fourth-and-pixel",
+  "version": "1.0.0",
+  "description": "A retro pixel-art American football game with a full franchise mode",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/serve.mjs",
+    "test": "node test/run.mjs"
+  },
+  "devDependencies": { "esbuild": "0.28.2" }
+}
